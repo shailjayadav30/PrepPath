@@ -68,7 +68,12 @@ export default function SignUp() {
         });
         return;
       }
-      router.replace("/sign-in");
+      // Sign-up also signs the user in (better-auth autoSignIn), so don't navigate:
+      // the session updates and Stack.Protected opens the tabs, as after sign-in.
+      // (Going to /sign-in here would hit a screen guarded for signed-out users.)
+      toast.success("Welcome to Shinro!", {
+        description: "Your account is ready.",
+      });
     } catch (err) {
       logger.error("Sign-up request failed:", err);
       toast.error("Couldn't reach the server", {
