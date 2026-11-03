@@ -1,8 +1,16 @@
 import { logger } from "@/lib/logger";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import {
+  NAME_MAX,
+  PASSWORD_MIN,
+  validateEmail,
+  validateName,
+  validateNewPassword,
+} from "@/lib/authValidation";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  ActivityIndicator,
   View,
   TextInput,
   Text,
@@ -16,28 +24,59 @@ import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { isGoogleSignInAvailable } from "@/lib/google-signin";
+type FieldErrors = { name: string | null; email: string | null; password: string | null };
+const NO_ERRORS: FieldErrors = { name: null, email: null, password: null };
+
 export default function SignUp() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>(NO_ERRORS);
+  const emailRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInput>(null);
   const router = useRouter();
-  const handleSignup = async () => {
-    // Never log the result: it holds the new user and their session
-    const { error } = await authClient.signUp.email({
-      email,
-      password,
-      name,
-    });
-    if (error) {
-      logger.warn("Sign-up failed:", error.status, error.message);
-      toast.error("Couldn't create your account", {
-        description: error.message ?? "Please try again.",
-      });
-      return;
-    }
 
-    router.replace("/sign-in");
+  const clearError = (field: keyof FieldErrors) => {
+    if (errors[field]) setErrors((e) => ({ ...e, [field]: null }));
+  };
+
+  const handleSignup = async () => {
+    if (loading) return;
+    // Check the form first; nothing is sent until it's valid
+    const next: FieldErrors = {
+      name: validateName(name),
+      email: validateEmail(email),
+      password: validateNewPassword(password),
+    };
+    setErrors(next);
+    if (next.name || next.email || next.password) return;
+
+    setLoading(true);
+    try {
+      // Never log the result: it holds the new user and their session
+      const { error } = await authClient.signUp.email({
+        email: email.trim(),
+        password,
+        name: name.trim(),
+      });
+      if (error) {
+        logger.warn("Sign-up failed:", error.status, error.message);
+        toast.error("Couldn't create your account", {
+          description: error.message ?? "Please try again.",
+        });
+        return;
+      }
+      router.replace("/sign-in");
+    } catch (err) {
+      logger.error("Sign-up request failed:", err);
+      toast.error("Couldn't reach the server", {
+        description: "Check your connection and try again.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -62,42 +101,64 @@ export default function SignUp() {
 
         {/* Form */}
         <View style={styles.form}>
-          {/* username */}
-
+          {/* Name */}
           <View style={styles.fieldGroup}>
             <View style={styles.labelRow}>
               <View style={styles.labelWithIcon}>
-                <Feather name="lock" size={14} color="#374151" />
-                <Text style={styles.labelText}>UserName</Text>
-              </View>
-            </View>
-            <View style={styles.inputWrapper}>
-              <TextInput
-                placeholder="john"
-                placeholderTextColor="#9CA3AF"
-                value={name}
-                onChangeText={setName}
-                style={styles.input}
-              />
-            </View>
-          </View>
-          {/* email */}
-          <View style={styles.fieldGroup}>
-            <View style={styles.labelRow}>
-              <View style={styles.labelWithIcon}>
-                <Feather name="briefcase" size={14} color="#374151" />
-                <Text style={styles.labelText}>Student Email </Text>
+                <Feather name="user" size={14} color="#374151" />
+                <Text style={styles.labelText}>Name</Text>
               </View>
             </View>
             <TextInput
+              placeholder="e.g. Alex Chen"
+              placeholderTextColor="#9CA3AF"
+              value={name}
+              onChangeText={(text) => {
+                setName(text);
+                clearError("name");
+              }}
+              style={[styles.input, errors.name && styles.inputError]}
+              autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              maxLength={NAME_MAX + 20}
+              returnKeyType="next"
+              onSubmitEditing={() => emailRef.current?.focus()}
+              editable={!loading}
+              accessibilityLabel="Name"
+            />
+            {errors.name ? <Text style={styles.errorText}>{errors.name}</Text> : null}
+          </View>
+
+          {/* Email */}
+          <View style={styles.fieldGroup}>
+            <View style={styles.labelRow}>
+              <View style={styles.labelWithIcon}>
+                <Feather name="mail" size={14} color="#374151" />
+                <Text style={styles.labelText}>Email</Text>
+              </View>
+            </View>
+            <TextInput
+              ref={emailRef}
               placeholder="e.g. alex.chen@university.edu"
               placeholderTextColor="#9CA3AF"
               value={email}
-              onChangeText={setEmail}
-              style={styles.input}
+              onChangeText={(text) => {
+                setEmail(text);
+                clearError("email");
+              }}
+              style={[styles.input, errors.email && styles.inputError]}
               autoCapitalize="none"
+              autoCorrect={false}
               keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              editable={!loading}
+              accessibilityLabel="Email"
             />
+            {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
           </View>
 
           {/* Password */}
@@ -107,22 +168,34 @@ export default function SignUp() {
                 <Feather name="lock" size={14} color="#374151" />
                 <Text style={styles.labelText}>Password</Text>
               </View>
-              <TouchableOpacity>
-                <Text style={styles.forgotText}>Forgot password?</Text>
-              </TouchableOpacity>
             </View>
             <View style={styles.inputWrapper}>
               <TextInput
+                ref={passwordRef}
                 placeholder="••••••••••••"
                 placeholderTextColor="#9CA3AF"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  clearError("password");
+                }}
                 secureTextEntry={!showPassword}
-                style={styles.input}
+                style={[styles.input, styles.inputWithIcon, errors.password && styles.inputError]}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="go"
+                onSubmitEditing={handleSignup}
+                editable={!loading}
+                accessibilityLabel="Password"
               />
               <TouchableOpacity
                 style={styles.eyeIcon}
                 onPress={() => setShowPassword((v) => !v)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
               >
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}
@@ -131,16 +204,33 @@ export default function SignUp() {
                 />
               </TouchableOpacity>
             </View>
+            {errors.password ? (
+              <Text style={styles.errorText}>{errors.password}</Text>
+            ) : (
+              <Text style={styles.hintText}>At least {PASSWORD_MIN} characters</Text>
+            )}
           </View>
 
-          {/* Sign In button */}
+          {/* Sign up button */}
           <TouchableOpacity
-            style={styles.signInButton}
+            style={[styles.signInButton, loading && styles.buttonBusy]}
             onPress={handleSignup}
+            disabled={loading}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ busy: loading, disabled: loading }}
           >
-            <Text style={styles.signInButtonText}>Sign up</Text>
-            <Feather name="arrow-right" size={18} color="#FFFFFF" />
+            {loading ? (
+              <>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.signInButtonText}>Creating account…</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.signInButtonText}>Sign up</Text>
+                <Feather name="arrow-right" size={18} color="#FFFFFF" />
+              </>
+            )}
           </TouchableOpacity>
 
           {/* Google sign-in (not in Expo Go, which lacks its native module) */}
@@ -255,6 +345,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 15,
     color: "#111827",
+  },
+  inputWithIcon: {
+    paddingRight: 46,
+  },
+  inputError: {
+    borderWidth: 1.5,
+    borderColor: "#D64545",
+    backgroundColor: "#FEF2F2",
+  },
+  errorText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: "#C53030",
+  },
+  hintText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: "#6B7280",
+  },
+  buttonBusy: {
+    opacity: 0.8,
   },
   inputWrapper: {
     position: "relative",
