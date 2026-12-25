@@ -1,6 +1,7 @@
 import { logger } from "@/lib/logger";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
+  ActivityIndicator,
   View,
   TextInput,
   Text,
@@ -9,6 +10,7 @@ import {
   KeyboardAvoidingView,
   ScrollView,
 } from "react-native";
+import { validateEmail, validateSignInPassword } from "@/lib/authValidation";
 import { toast } from "sonner-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -18,25 +20,50 @@ import { useRouter } from "expo-router";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { isGoogleSignInAvailable } from "@/lib/google-signin";
 
+type FieldErrors = { email: string | null; password: string | null };
+const NO_ERRORS: FieldErrors = { email: null, password: null };
+
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>(NO_ERRORS);
+  const passwordRef = useRef<TextInput>(null);
 
   const router = useRouter();
   const handleLogin = async () => {
-    // Never log the result: it holds the user and their session token
-    const { error } = await authClient.signIn.email({
-      email,
-      password,
-    });
-    if (error) {
-      toast.error("Couldn't sign in", {
-        description: error.message ?? "Please check your email and password.",
+    if (loading) return;
+    // Check the form first; nothing is sent until it's valid
+    const next: FieldErrors = {
+      email: validateEmail(email),
+      password: validateSignInPassword(password),
+    };
+    setErrors(next);
+    if (next.email || next.password) return;
+
+    setLoading(true);
+    try {
+      // Never log the result: it holds the user and their session token
+      const { error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
       });
-      logger.warn("Sign-in failed:", error.status, error.message);
+      if (error) {
+        toast.error("Couldn't sign in", {
+          description: error.message ?? "Please check your email and password.",
+        });
+        logger.warn("Sign-in failed:", error.status, error.message);
+      }
+      // On success the session updates and Stack.Protected opens the tabs
+    } catch (err) {
+      logger.error("Sign-in request failed:", err);
+      toast.error("Couldn't reach the server", {
+        description: "Check your connection and try again.",
+      });
+    } finally {
+      setLoading(false);
     }
-    // On success the session updates and Stack.Protected opens the tabs
   };
 
   return (
@@ -65,19 +92,30 @@ export default function SignIn() {
           <View style={styles.fieldGroup}>
             <View style={styles.labelRow}>
               <View style={styles.labelWithIcon}>
-                <Feather name="briefcase" size={14} color="#374151" />
-                <Text style={styles.labelText}>Student Email or Username</Text>
+                <Feather name="mail" size={14} color="#374151" />
+                <Text style={styles.labelText}>Email</Text>
               </View>
             </View>
             <TextInput
               placeholder="e.g. alex.chen@university.edu"
               placeholderTextColor="#9CA3AF"
               value={email}
-              onChangeText={setEmail}
-              style={styles.input}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errors.email) setErrors((e) => ({ ...e, email: null }));
+              }}
+              style={[styles.input, errors.email && styles.inputError]}
               autoCapitalize="none"
+              autoCorrect={false}
               keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              editable={!loading}
+              accessibilityLabel="Email"
             />
+            {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
           </View>
 
           {/* Password */}
@@ -93,16 +131,31 @@ export default function SignIn() {
             </View>
             <View style={styles.inputWrapper}>
               <TextInput
+                ref={passwordRef}
                 placeholder="••••••••••••"
                 placeholderTextColor="#9CA3AF"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  if (errors.password) setErrors((e) => ({ ...e, password: null }));
+                }}
                 secureTextEntry={!showPassword}
-                style={styles.input}
+                style={[styles.input, styles.inputWithIcon, errors.password && styles.inputError]}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
+                editable={!loading}
+                accessibilityLabel="Password"
               />
               <TouchableOpacity
                 style={styles.eyeIcon}
                 onPress={() => setShowPassword((v) => !v)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
               >
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}
@@ -111,16 +164,29 @@ export default function SignIn() {
                 />
               </TouchableOpacity>
             </View>
+            {errors.password ? <Text style={styles.errorText}>{errors.password}</Text> : null}
           </View>
 
           {/* Sign In button */}
           <TouchableOpacity
-            style={styles.signInButton}
+            style={[styles.signInButton, loading && styles.buttonBusy]}
             onPress={handleLogin}
+            disabled={loading}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ busy: loading, disabled: loading }}
           >
-            <Text style={styles.signInButtonText}>Sign In</Text>
-            <Feather name="arrow-right" size={18} color="#FFFFFF" />
+            {loading ? (
+              <>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.signInButtonText}>Signing in…</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.signInButtonText}>Sign In</Text>
+                <Feather name="arrow-right" size={18} color="#FFFFFF" />
+              </>
+            )}
           </TouchableOpacity>
 
           {/* Google sign-in (not in Expo Go, which lacks its native module) */}
@@ -140,7 +206,7 @@ export default function SignIn() {
 
           {/* Sign up */}
           <View style={styles.signUpRow}>
-            <Text style={styles.signUpText}>Don't have an account? </Text>
+            <Text style={styles.signUpText}>Don&apos;t have an account? </Text>
             <TouchableOpacity onPress={() => router.replace("/sign-up")}>
               <Text style={styles.signUpLink}>Sign Up</Text>
             </TouchableOpacity>
@@ -235,6 +301,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 15,
     color: "#111827",
+  },
+  inputWithIcon: {
+    paddingRight: 46,
+  },
+  inputError: {
+    borderWidth: 1.5,
+    borderColor: "#D64545",
+    backgroundColor: "#FEF2F2",
+  },
+  errorText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: "#C53030",
+  },
+  buttonBusy: {
+    opacity: 0.8,
   },
   inputWrapper: {
     position: "relative",

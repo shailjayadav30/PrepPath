@@ -37,9 +37,20 @@ export default function SyllabusPdf() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // Another PDF opened in this screen: clear the old error while rendering, not in the effect
+  const [shownUploadId, setShownUploadId] = useState(uploadId);
+  if (shownUploadId !== uploadId) {
+    setShownUploadId(uploadId);
+    setError(null);
+  }
+
+  const retry = () => {
+    setError(null);
+    setReloadKey((k) => k + 1);
+  };
+
   useEffect(() => {
     let cancelled = false;
-    setError(null);
     (async () => {
       try {
         const data = await apiJson<UploadPdf>(`/syllabus/uploads/${uploadId}/pdf`);
@@ -97,7 +108,7 @@ export default function SyllabusPdf() {
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={44} color="#C45B5B" />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={() => setReloadKey((k) => k + 1)}>
+          <TouchableOpacity onPress={retry}>
             <Text style={styles.retryText}>Try again</Text>
           </TouchableOpacity>
         </View>
@@ -124,7 +135,7 @@ export default function SyllabusPdf() {
         <View style={styles.center}>
           <Ionicons name="document-text-outline" size={48} color={GREEN} />
           <Text style={styles.infoText}>
-            This PDF can't be previewed here. Open it in your PDF viewer instead.
+            This PDF can&apos;t be previewed here. Open it in your PDF viewer instead.
           </Text>
           <TouchableOpacity style={styles.primaryBtn} onPress={openOriginal}>
             <Text style={styles.primaryBtnText}>Open PDF</Text>
@@ -169,7 +180,7 @@ function PdfPage({
         {failed ? (
           <View style={[styles.pageImage, styles.pageFailed, { aspectRatio: ratio }]}>
             <Ionicons name="image-outline" size={32} color={MUTED} />
-            <Text style={styles.meta}>Couldn't load this page</Text>
+            <Text style={styles.meta}>Couldn&apos;t load this page</Text>
           </View>
         ) : (
           <Image

@@ -331,7 +331,7 @@ export default function Index() {
               </View>
               <Text style={styles.emptyTitle}>No roadmap yet</Text>
               <Text style={styles.emptyText}>
-                Upload your syllabus and we'll break it into topics and subtopics
+                Upload your syllabus and we&apos;ll break it into topics and subtopics
                 you can study one at a time.
               </Text>
               <TouchableOpacity

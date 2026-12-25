@@ -99,7 +99,7 @@ export default function Progress() {
         }
       >
         <Text style={styles.title}>Progress</Text>
-        <Text style={styles.subtitle}>Your study time, streak and what you've finished</Text>
+        <Text style={styles.subtitle}>Your study time, streak and what you&apos;ve finished</Text>
 
         {/* Streak */}
         <View style={styles.streakCard}>

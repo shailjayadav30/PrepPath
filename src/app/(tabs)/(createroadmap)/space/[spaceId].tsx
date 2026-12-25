@@ -240,7 +240,7 @@ export default function SpaceScreen() {
             </View>
             <Text style={styles.emptyTitle}>No roadmaps here yet</Text>
             <Text style={styles.emptyText}>
-              Upload your syllabus PDF and pick the subjects you're studying. Only those get a
+              Upload your syllabus PDF and pick the subjects you&apos;re studying. Only those get a
               roadmap.
             </Text>
           </View>

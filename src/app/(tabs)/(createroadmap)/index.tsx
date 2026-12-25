@@ -107,7 +107,7 @@ export default function Spaces() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Spaces</Text>
-          <Text style={styles.subtitle}>One space per exam or course you're studying for</Text>
+          <Text style={styles.subtitle}>One space per exam or course you&apos;re studying for</Text>
         </View>
         {list.length > 0 && (
           <TouchableOpacity
@@ -129,8 +129,8 @@ export default function Spaces() {
           </View>
           <Text style={styles.emptyTitle}>Create your first space</Text>
           <Text style={styles.emptyText}>
-            Make a space for each exam or course, like "UPSC 2027" or "Semester 3". Then add
-            roadmaps for just the subjects you're studying.
+            Make a space for each exam or course, like &quot;UPSC 2027&quot; or &quot;Semester 3&quot;. Then add
+            roadmaps for just the subjects you&apos;re studying.
           </Text>
           <TouchableOpacity
             style={styles.primaryBtn}

@@ -7,6 +7,10 @@ import { colors } from "@/lib/theme";
 import StudySessionProvider from "@/components/study/StudySessionProvider";
 import StudyTimerPill from "@/components/study/StudyTimerPill";
 
+// A render error in a tab screen is caught here (closest to the screen), so "Try again"
+// re-renders just the tabs; errors elsewhere fall back to the root layout's boundary
+export { default as ErrorBoundary } from "@/components/AppErrorScreen";
+
 // Room for the icon and label, above the system navigation area. The default (49 + inset)
 // clips labels on phones with larger text/display size settings.
 const TAB_CONTENT_HEIGHT = 58;

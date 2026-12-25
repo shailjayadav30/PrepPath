@@ -13,7 +13,9 @@ let lib: GoogleSignInLib | null = null;
 export function getGoogleSignIn(): GoogleSignInLib | null {
   if (!isGoogleSignInAvailable) return null;
   if (!lib) {
-    // Loaded lazily (not a top-level import) so Expo Go never evaluates it
+    // Loaded lazily (not a top-level import) so Expo Go never evaluates it; a synchronous
+    // require is the point here, so the no-require rule doesn't apply
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     lib = require("@react-native-google-signin/google-signin") as GoogleSignInLib;
   }
   return lib;

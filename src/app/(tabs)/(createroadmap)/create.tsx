@@ -495,7 +495,7 @@ export default function CreateRoadmap() {
                 )}
               </View>
               <Text style={styles.pickHint}>
-                Pick only what you're studying; each subject becomes its own roadmap (up to{" "}
+                Pick only what you&apos;re studying; each subject becomes its own roadmap (up to{" "}
                 {MAX_SUBJECTS} at a time). Subjects marked Added are already in this space.
               </Text>
 
@@ -542,7 +542,7 @@ export default function CreateRoadmap() {
                   activeOpacity={0.8}
                 >
                   <Feather name="search" size={16} color={GREEN_DARK} />
-                  <Text style={styles.customToggleText}>Can't find your subject?</Text>
+                  <Text style={styles.customToggleText}>Can&apos;t find your subject?</Text>
                   <Feather
                     name={showCustom ? "chevron-up" : "chevron-down"}
                     size={18}

@@ -15,6 +15,9 @@ import { configureGoogleSignIn } from "@/lib/google-signin";
 SplashScreen.preventAutoHideAsync();
 configureGoogleSignIn();
 
+// Any render error in the app shows a "Something went wrong" screen instead of a blank one
+export { default as ErrorBoundary } from "@/components/AppErrorScreen";
+
 export default function RootLayout() {
   //
 
