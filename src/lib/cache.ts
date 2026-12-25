@@ -26,7 +26,10 @@ export function useCachedValue<T>(
   hasFresh: () => boolean,
 ) {
   const latest = useRef({ onCached, hasFresh });
-  latest.current = { onCached, hasFresh };
+  // Kept current after each render (not during it); runs before the load effect below
+  useEffect(() => {
+    latest.current = { onCached, hasFresh };
+  });
 
   useEffect(() => {
     if (!key) return;

@@ -48,13 +48,15 @@ const elapsedNow = (session: StudySession, receivedAt: number) =>
 // tabs, and the notification while the app is in the background all read it from here.
 export default function StudySessionProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<StudySession | null>(null);
-  const [receivedAt, setReceivedAt] = useState(Date.now());
+  const [receivedAt, setReceivedAt] = useState(() => Date.now());
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<EndSessionResponse | null>(null);
-  // Latest values for the AppState listener
+  // Latest values for the AppState listener, updated after each render
   const latest = useRef({ session, receivedAt });
-  latest.current = { session, receivedAt };
+  useEffect(() => {
+    latest.current = { session, receivedAt };
+  }, [session, receivedAt]);
 
   const apply = useCallback((next: StudySession | null) => {
     setReceivedAt(Date.now());
@@ -62,16 +64,17 @@ export default function StudySessionProvider({ children }: PropsWithChildren) {
     if (!next) timerNotification.hide();
   }, []);
 
-  const refresh = useCallback(async () => {
-    try {
-      const { session } = await studyApi.active();
-      apply(session);
-    } catch (err) {
-      logger.warn("Couldn't load the study session:", err);
-    } finally {
-      setLoaded(true);
-    }
-  }, [apply]);
+  // State is only set once the request settles (in the promise callbacks), never
+  // synchronously, so calling this from an effect is fine
+  const refresh = useCallback(
+    () =>
+      studyApi
+        .active()
+        .then(({ session }) => apply(session))
+        .catch((err) => logger.warn("Couldn't load the study session:", err))
+        .finally(() => setLoaded(true)),
+    [apply],
+  );
 
   useEffect(() => {
     refresh();
@@ -210,8 +213,9 @@ export function useStudyClock() {
   const [now, setNow] = useState(() => Date.now());
   const running = !!session?.running;
 
+  // No reset needed when it starts: receivedAt is set then, and Math.max below uses it
+  // until the first tick
   useEffect(() => {
-    setNow(Date.now());
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);

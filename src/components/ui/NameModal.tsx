@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -42,14 +42,18 @@ export default function NameModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Start from the given value every time it opens
-  useEffect(() => {
-    if (visible) {
-      setValue(initialValue);
+  // Start from the given value every time it opens (or its value changes while open).
+  // Reset while rendering, React's pattern for resetting state when props change.
+  const openWith = visible ? initialValue : null;
+  const [lastOpenWith, setLastOpenWith] = useState(openWith);
+  if (openWith !== lastOpenWith) {
+    setLastOpenWith(openWith);
+    if (openWith !== null) {
+      setValue(openWith);
       setSaving(false);
       setError(null);
     }
-  }, [visible, initialValue]);
+  }
 
   const name = value.trim();
 

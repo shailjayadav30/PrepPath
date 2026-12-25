@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   PanResponder,
@@ -40,7 +40,8 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
   const { width: screenW, height: screenH } = useWindowDimensions();
 
   const startY = insets.top + 8;
-  const position = useRef(new Animated.ValueXY({ x: MARGIN, y: startY })).current;
+  // State, not refs, so render may read them; created once for the pill's lifetime
+  const [position] = useState(() => new Animated.ValueXY({ x: MARGIN, y: startY }));
   // Where the pill rests, its measured size, and the area it may move in. Refs, because
   // the gesture handlers below are created once.
   const resting = useRef({ x: MARGIN, y: startY });
@@ -65,7 +66,10 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
     }).start();
   };
 
-  const responder = useRef(
+  // Created once. The refs are only read inside the gesture callbacks, which run on touch,
+  // never during render; the rule can't see that, so it's turned off for this line.
+  // eslint-disable-next-line react-hooks/refs
+  const [responder] = useState(() =>
     PanResponder.create({
       // Capture so a drag starting on the text or the button still moves the pill
       onMoveShouldSetPanResponderCapture: (_, g) =>
@@ -86,7 +90,7 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
         settle(resting.current.x + g.dx, resting.current.y + g.dy);
       },
     }),
-  ).current;
+  );
 
   // The area it may move in; on rotation or a size change, move it back inside
   useEffect(() => {

@@ -29,10 +29,23 @@ export default function RoadmapDetail() {
   const { session: studySession, refresh: refreshSession } = useStudySession();
   const router = useRouter();
 
-  useEffect(() => {
-    let cancelled = false;
+  // Another roadmap opened in this screen: clear the old one while rendering (React's
+  // pattern for resetting state when a prop changes), not in the effect below
+  const [shownId, setShownId] = useState(id);
+  if (shownId !== id) {
+    setShownId(id);
     setError(null);
     setRoadmap(null);
+  }
+
+  const retry = () => {
+    setError(null);
+    setRoadmap(null);
+    setReloadKey((k) => k + 1);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const cookie = await authClient.getCookie();
@@ -217,7 +230,7 @@ export default function RoadmapDetail() {
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
             style={styles.retryBtn}
-            onPress={() => setReloadKey((k) => k + 1)}
+            onPress={retry}
             activeOpacity={0.85}
           >
             <Text style={styles.retryText}>Try again</Text>
