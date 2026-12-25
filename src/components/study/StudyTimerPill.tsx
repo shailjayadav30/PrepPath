@@ -12,11 +12,19 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius, shadow } from "@/lib/theme";
+import { shadow } from "@/lib/theme";
 import { formatClock } from "@/lib/studySession";
 import { useStudyClock, useStudySession } from "./StudySessionProvider";
+import { flipColors } from "./FlipClock";
 
 const MARGIN = 10;
+const PAUSED_COLOR = "#FFD166";
+
+// "24:18", or "1:05:09" once past an hour
+function miniClock(seconds: number) {
+  const [h, m, s] = formatClock(seconds).split(":");
+  return h === "00" ? `${m}:${s}` : `${Number(h)}:${m}:${s}`;
+}
 // Movement before a touch counts as a drag (smaller ones stay taps)
 const DRAG_THRESHOLD = 6;
 
@@ -36,7 +44,7 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
   // Where the pill rests, its measured size, and the area it may move in. Refs, because
   // the gesture handlers below are created once.
   const resting = useRef({ x: MARGIN, y: startY });
-  const size = useRef({ w: 240, h: 48 });
+  const size = useRef({ w: 280, h: 52 });
   const bounds = useRef({ screenW, top: startY, bottom: screenH - bottomInset - MARGIN });
 
   // Keep it on screen and snap to the nearer side
@@ -123,19 +131,43 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
         accessibilityHint="Drag to move it"
       >
         <View style={[styles.dot, !session.running && styles.dotPaused]} />
-        <Text style={styles.name} numberOfLines={1}>
-          {session.roadmapName}
-        </Text>
-        <Text style={styles.clock}>{formatClock(elapsed)}</Text>
+        <View style={styles.info}>
+          <Text style={styles.name} numberOfLines={1}>
+            {session.roadmapName}
+          </Text>
+          <Text
+            style={[styles.status, !session.running && styles.statusPaused]}
+            numberOfLines={1}
+          >
+            {session.running ? "Studying" : "Paused · tap to resume"}
+          </Text>
+        </View>
+        <View style={styles.digits}>
+          {miniClock(elapsed).split("").map((ch, i) =>
+            ch === ":" ? (
+              <Text key={i} style={styles.sep}>
+                :
+              </Text>
+            ) : (
+              <View key={i} style={styles.tile}>
+                <Text style={styles.tileText}>{ch}</Text>
+              </View>
+            ),
+          )}
+        </View>
         <TouchableOpacity
-          style={styles.btn}
+          style={[styles.btn, !session.running && styles.btnResume]}
           onPress={session.running ? pause : resume}
           disabled={busy}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={session.running ? "Pause timer" : "Resume timer"}
         >
-          <Ionicons name={session.running ? "pause" : "play"} size={15} color={colors.primary} />
+          <Ionicons
+            name={session.running ? "pause" : "play"}
+            size={16}
+            color={session.running ? flipColors.digit : flipColors.accentText}
+          />
         </TouchableOpacity>
       </Pressable>
     </Animated.View>
@@ -145,36 +177,50 @@ export default function StudyTimerPill({ bottomInset }: { bottomInset: number })
 const styles = StyleSheet.create({
   // Positioned by the transform from the top-left corner
   floating: { position: "absolute", top: 0, left: 0, zIndex: 100, elevation: 12 },
+  // Dark flip bar, matching the flip clock card
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    height: 44,
-    maxWidth: 300,
+    gap: 10,
+    height: 52,
+    maxWidth: 340,
     paddingLeft: 14,
-    paddingRight: 5,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.9)",
+    paddingRight: 6,
+    borderRadius: 16,
+    backgroundColor: flipColors.card,
     ...shadow.raised,
   },
   pressed: { opacity: 0.9 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
-  dotPaused: { backgroundColor: "#FFE08A" },
-  name: { flexShrink: 1, maxWidth: 120, fontSize: 13, fontWeight: "700", color: colors.white },
-  clock: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.white,
-    fontVariant: ["tabular-nums"],
-  },
-  btn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.white,
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: flipColors.accent },
+  dotPaused: { backgroundColor: PAUSED_COLOR },
+  info: { flexShrink: 1, maxWidth: 150 },
+  name: { fontSize: 13, fontWeight: "700", color: flipColors.digit },
+  status: { fontSize: 11, fontWeight: "600", color: flipColors.accent },
+  statusPaused: { color: PAUSED_COLOR },
+  digits: { flexDirection: "row", alignItems: "center", gap: 3 },
+  tile: {
+    minWidth: 20,
+    height: 30,
+    paddingHorizontal: 2,
+    borderRadius: 6,
+    backgroundColor: flipColors.tile,
     alignItems: "center",
     justifyContent: "center",
   },
+  tileText: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: flipColors.digit,
+    fontVariant: ["tabular-nums"],
+  },
+  sep: { fontSize: 15, fontWeight: "800", color: flipColors.colon },
+  btn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: flipColors.tile,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  btnResume: { backgroundColor: flipColors.accent },
 });

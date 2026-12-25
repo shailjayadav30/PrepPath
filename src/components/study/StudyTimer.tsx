@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { colors, radius, shadow } from "@/lib/theme";
 import { formatClock, plural } from "@/lib/studySession";
 import { useStudyClock, useStudySession } from "./StudySessionProvider";
+import FlipClock, { flipColors } from "./FlipClock";
 
 // Stopwatch card at the top of a roadmap: start, pause/resume, end (or discard).
 // The session itself lives in StudySessionProvider, shared with the pill above the tabs.
@@ -96,9 +97,7 @@ export default function StudyTimer({ roadmapId }: { roadmapId: string }) {
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.clock} accessibilityLabel={`Studied ${formatClock(elapsed)}`}>
-        {formatClock(elapsed)}
-      </Text>
+      <FlipClock seconds={elapsed} />
       <Text style={styles.counts}>{counts}</Text>
 
       <View style={styles.liveActions}>
@@ -118,10 +117,10 @@ export default function StudyTimer({ roadmapId }: { roadmapId: string }) {
           activeOpacity={0.85}
         >
           {busy ? (
-            <ActivityIndicator color={colors.primaryDark} />
+            <ActivityIndicator color={flipColors.accentText} />
           ) : (
             <>
-              <Ionicons name="stop" size={16} color={colors.primaryDark} />
+              <Ionicons name="stop" size={16} color={flipColors.accentText} />
               <Text style={styles.endBtnText}>End session</Text>
             </>
           )}
@@ -175,7 +174,7 @@ const styles = StyleSheet.create({
   },
   startBtnText: { fontSize: 16, fontWeight: "700", color: colors.white },
 
-  live: { backgroundColor: colors.primary, borderColor: colors.primary, ...shadow.raised },
+  live: { backgroundColor: flipColors.card, borderColor: flipColors.card, ...shadow.raised },
   liveTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   statusPill: {
     flexDirection: "row",
@@ -184,28 +183,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(94,224,174,0.14)",
   },
-  statusPillPaused: { backgroundColor: "rgba(0,0,0,0.15)" },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
+  statusPillPaused: { backgroundColor: "rgba(255,224,138,0.14)" },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: flipColors.accent },
   dotPaused: { backgroundColor: "#FFE08A" },
   statusText: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, color: colors.white },
-  discardText: { fontSize: 13, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
-  clock: {
-    marginTop: 10,
-    fontSize: 44,
-    fontWeight: "800",
-    color: colors.white,
-    letterSpacing: 1,
-    fontVariant: ["tabular-nums"],
-  },
-  counts: { marginTop: 2, fontSize: 13, color: "rgba(255,255,255,0.9)" },
+  discardText: { fontSize: 13, fontWeight: "600", color: flipColors.muted },
+  counts: { marginTop: 12, fontSize: 13, color: flipColors.muted, textAlign: "center" },
   liveActions: { flexDirection: "row", gap: 10, marginTop: 16 },
   ghostBtn: {
     flex: 1,
     height: 46,
     borderRadius: radius.md,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: flipColors.tile,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -216,11 +207,11 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: radius.md,
-    backgroundColor: colors.white,
+    backgroundColor: flipColors.accent,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
   },
-  endBtnText: { fontSize: 15, fontWeight: "700", color: colors.primaryDark },
+  endBtnText: { fontSize: 15, fontWeight: "700", color: flipColors.accentText },
 });
