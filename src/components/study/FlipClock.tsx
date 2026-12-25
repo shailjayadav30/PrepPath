@@ -28,7 +28,8 @@ function useReduceMotion() {
 
 // One two-digit tile; flips down when its value changes
 function FlipTile({ value, label, reduceMotion }: { value: string; label: string; reduceMotion: boolean }) {
-  const flip = useRef(new Animated.Value(0)).current;
+  // State, not a ref, so render may read it (one Animated.Value for the tile's lifetime)
+  const [flip] = useState(() => new Animated.Value(0));
   const first = useRef(true);
 
   useEffect(() => {

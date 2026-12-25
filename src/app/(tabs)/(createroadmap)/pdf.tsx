@@ -124,7 +124,7 @@ export default function SyllabusPdf() {
         <View style={styles.center}>
           <Ionicons name="document-text-outline" size={48} color={GREEN} />
           <Text style={styles.infoText}>
-            This PDF can't be previewed here. Open it in your PDF viewer instead.
+            This PDF can&apos;t be previewed here. Open it in your PDF viewer instead.
           </Text>
           <TouchableOpacity style={styles.primaryBtn} onPress={openOriginal}>
             <Text style={styles.primaryBtnText}>Open PDF</Text>
@@ -169,7 +169,7 @@ function PdfPage({
         {failed ? (
           <View style={[styles.pageImage, styles.pageFailed, { aspectRatio: ratio }]}>
             <Ionicons name="image-outline" size={32} color={MUTED} />
-            <Text style={styles.meta}>Couldn't load this page</Text>
+            <Text style={styles.meta}>Couldn&apos;t load this page</Text>
           </View>
         ) : (
           <Image

@@ -168,7 +168,7 @@ export default function AllRoadmap() {
           </View>
           <Text style={styles.emptyTitle}>No roadmaps yet</Text>
           <Text style={styles.emptyText}>
-            Open a space and add roadmaps for the subjects you're studying.
+            Open a space and add roadmaps for the subjects you&apos;re studying.
           </Text>
           <TouchableOpacity style={styles.primaryBtn} onPress={goToSpaces} activeOpacity={0.85}>
             <Ionicons name="layers-outline" size={18} color={colors.white} />

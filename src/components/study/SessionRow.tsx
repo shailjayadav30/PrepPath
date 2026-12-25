@@ -54,7 +54,7 @@ export default function SessionRow({ session, last }: { session: RecentSession; 
               Nothing was ticked off in this session, but the study time still counts.
             </Text>
           ) : units.length === 0 ? (
-            <Text style={styles.empty}>Details aren't available for this session yet.</Text>
+            <Text style={styles.empty}>Details aren&apos;t available for this session yet.</Text>
           ) : (
             units.map((unit, i) => <UnitBlock key={`${unit.name}-${i}`} unit={unit} />)
           )}

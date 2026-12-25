@@ -29,7 +29,7 @@ export default function Onboarding2() {
         <View style={styles.textBlock}>
           <Text style={styles.title}>Get Your Roadmap</Text>
           <Text style={styles.subtitle}>
-            We'll break your syllabus down into units, topics, and subtopics
+            We&apos;ll break your syllabus down into units, topics, and subtopics
             — so you always know exactly what to study next.
           </Text>
         </View>
